@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Default deny catch-all
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'magiccar782@gmail.com';
+    }
+
+    // Public can read published spare part images; only verified admin can upload/update/delete
+    match /products/{productId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && productId.matches('^[a-zA-Z0-9_\\-]+$')
+        && fileName.size() >= 1 && fileName.size() <= 128
+        && request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+      allow delete: if isAdmin();
+    }
+  }
+}

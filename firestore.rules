@@ -1,0 +1,291 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'magiccar782@gmail.com';
+    }
+
+    function isLocalizedText(obj, maxLen) {
+      return obj is map
+        && obj.keys().hasAll(['hy', 'ru', 'en'])
+        && obj.keys().hasOnly(['hy', 'ru', 'en'])
+        && obj.hy is string && obj.hy.size() <= maxLen
+        && obj.ru is string && obj.ru.size() <= maxLen
+        && obj.en is string && obj.en.size() <= maxLen;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'sku', 'oemNumber', 'crossNumbers', 'name', 'shortDescription',
+          'fullDescription', 'category', 'grade', 'manufacturer', 'originCountry',
+          'warranty', 'availability', 'images', 'fitment', 'specs',
+          'isFeatured', 'isRecent', 'popularity', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'sku', 'oemNumber', 'crossNumbers', 'name', 'shortDescription',
+          'fullDescription', 'category', 'grade', 'manufacturer', 'originCountry',
+          'warranty', 'availability', 'images', 'fitment', 'specs',
+          'isFeatured', 'isRecent', 'popularity', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 64
+        && data.oemNumber is string && data.oemNumber.size() >= 1 && data.oemNumber.size() <= 64
+        && data.crossNumbers is list && data.crossNumbers.size() <= 15
+        && (data.crossNumbers.size() == 0 || (data.crossNumbers[0] is string && data.crossNumbers[0].size() <= 64))
+        && isLocalizedText(data.name, 180)
+        && data.name.hy.size() >= 1
+        && isLocalizedText(data.shortDescription, 500)
+        && isLocalizedText(data.fullDescription, 2500)
+        && data.category in [
+          'engine', 'filters', 'braking', 'suspension', 'steering',
+          'transmission', 'clutch', 'drivetrain', 'cooling', 'heating_ac',
+          'fuel_system', 'exhaust', 'ignition', 'belts_chains', 'electrical',
+          'sensors', 'bearings_hubs', 'gaskets_seals', 'body', 'lighting',
+          'wipers_glass', 'interior', 'fluids_oils', 'other'
+        ]
+        && data.grade in ['oem', 'aftermarket']
+        && data.manufacturer is string && data.manufacturer.size() >= 1 && data.manufacturer.size() <= 80
+        && isLocalizedText(data.originCountry, 100)
+        && isLocalizedText(data.warranty, 100)
+        && data.availability in ['available', 'by_order', 'temporarily_unavailable']
+        && data.images is list && data.images.size() >= 1 && data.images.size() <= 6
+        && data.images[0] is string && data.images[0].size() >= 1 && data.images[0].size() <= 200000
+        && data.fitment is list && data.fitment.size() >= 1 && data.fitment.size() <= 25
+        && data.fitment[0] is map
+        && data.fitment[0].keys().hasAll(['make', 'model', 'years', 'yearFrom', 'yearTo', 'engine'])
+        && data.fitment[0].keys().hasOnly(['make', 'model', 'years', 'yearFrom', 'yearTo', 'engine'])
+        && data.fitment[0].make is string && data.fitment[0].make.size() >= 1 && data.fitment[0].make.size() <= 60
+        && data.fitment[0].model is string && data.fitment[0].model.size() >= 1 && data.fitment[0].model.size() <= 60
+        && data.fitment[0].years is string && data.fitment[0].years.size() <= 30
+        && data.fitment[0].yearFrom is int
+        && data.fitment[0].yearTo is int
+        && data.fitment[0].engine is string && data.fitment[0].engine.size() <= 60
+        && data.specs is list && data.specs.size() <= 25
+        && (
+          data.specs.size() == 0
+          || (
+            data.specs[0] is map
+            && data.specs[0].keys().hasAll(['label', 'value'])
+            && data.specs[0].keys().hasOnly(['label', 'value'])
+            && isLocalizedText(data.specs[0].label, 120)
+            && isLocalizedText(data.specs[0].value, 240)
+          )
+        )
+        && data.isFeatured is bool
+        && data.isRecent is bool
+        && (data.popularity is int || data.popularity is float)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['id', 'name', 'description', 'image', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'description', 'image', 'order', 'updatedAt'])
+        && isValidId(data.id)
+        && isLocalizedText(data.name, 120)
+        && data.name.hy.size() >= 1
+        && isLocalizedText(data.description, 400)
+        && data.image is string && data.image.size() <= 500
+        && (data.order is int || data.order is float)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCarBrand(data) {
+      return data.keys().hasAll(['id', 'name', 'country', 'popularModels', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'country', 'popularModels', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isLocalizedText(data.country, 100)
+        && data.popularModels is list && data.popularModels.size() >= 1 && data.popularModels.size() <= 30
+        && data.popularModels[0] is string && data.popularModels[0].size() >= 1 && data.popularModels[0].size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVinInquiry(data) {
+      return data.keys().hasAll([
+          'id', 'inquiryType', 'vin', 'phone', 'message', 'customerName',
+          'partId', 'partName', 'vehicleInfo', 'channel', 'status',
+          'adminNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'inquiryType', 'vin', 'phone', 'message', 'customerName',
+          'partId', 'partName', 'vehicleInfo', 'channel', 'status',
+          'adminNotes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.inquiryType in ['vin', 'part', 'contact']
+        && data.vin is string && data.vin.size() <= 17
+        && (
+          (data.inquiryType == 'vin' && data.vin.matches('^[A-HJ-NPR-Z0-9]{17}$'))
+          || (data.inquiryType != 'vin' && (data.vin == '' || data.vin.matches('^[A-HJ-NPR-Z0-9]{4,17}$')))
+        )
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 32
+        && data.message is string && data.message.size() <= 1500
+        && data.customerName is string && data.customerName.size() <= 120
+        && data.partId is string && data.partId.size() <= 64
+        && data.partName is string && data.partName.size() <= 200
+        && data.vehicleInfo is string && data.vehicleInfo.size() <= 160
+        && data.channel in ['call', 'whatsapp', 'instagram', 'viber', 'telegram']
+        && data.status in ['new', 'processing', 'completed']
+        && data.adminNotes is string && data.adminNotes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'phoneDisplay', 'whatsappNumber', 'instagramUrl', 'instagramHandle',
+          'viberNumber', 'telegramUsername', 'facebookUrl', 'email',
+          'address', 'workingHours', 'mapQuery', 'mapEmbedUrl',
+          'catalogInitialized', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'phoneDisplay', 'whatsappNumber', 'instagramUrl', 'instagramHandle',
+          'viberNumber', 'telegramUsername', 'facebookUrl', 'email',
+          'address', 'workingHours', 'mapQuery', 'mapEmbedUrl',
+          'catalogInitialized', 'updatedAt'
+        ])
+        && data.phoneDisplay is string && data.phoneDisplay.size() <= 40
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 40
+        && data.instagramUrl is string && data.instagramUrl.size() <= 300
+        && data.instagramHandle is string && data.instagramHandle.size() <= 80
+        && data.viberNumber is string && data.viberNumber.size() <= 40
+        && data.telegramUsername is string && data.telegramUsername.size() <= 80
+        && data.facebookUrl is string && data.facebookUrl.size() <= 300
+        && data.email is string && data.email.size() <= 120
+        && isLocalizedText(data.address, 250)
+        && isLocalizedText(data.workingHours, 160)
+        && data.mapQuery is string && data.mapQuery.size() <= 300
+        && data.mapEmbedUrl is string && data.mapEmbedUrl.size() <= 600
+        && data.catalogInitialized is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Match Blocks
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().id == categoryId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /carBrands/{brandId} {
+      allow get: if isValidId(brandId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(brandId)
+        && isValidCarBrand(incoming())
+        && incoming().id == brandId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(brandId)
+        && isValidCarBrand(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(brandId);
+    }
+
+    match /vinInquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidVinInquiry(incoming())
+        && incoming().id == inquiryId
+        && incoming().status == 'new'
+        && incoming().adminNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(inquiryId)
+        && isValidVinInquiry(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    match /siteSettings/{settingId} {
+      allow get: if settingId == 'store';
+      allow list: if false;
+      allow create: if isAdmin()
+        && settingId == 'store'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && settingId == 'store'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Legacy settings doc read compatibility
+    match /settings/{settingId} {
+      allow get: if settingId == 'store';
+      allow list, write: if false;
+    }
+
+    // Explicitly block any self-registration or reading of admin documents
+    match /admins/{uid} {
+      allow read, write: if false;
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+  }
+}

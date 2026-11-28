@@ -1,0 +1,20 @@
+# Dependencies & build output
+node_modules/
+build/
+dist/
+coverage/
+.vercel/
+
+# Logs & OS files
+.DS_Store
+*.log
+npm-debug.log*
+
+# Environment & local secrets (never commit real credentials)
+.env
+.env*
+!.env.example
+*.local
+
+# Local runtime directories
+data/

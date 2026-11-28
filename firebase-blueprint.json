@@ -1,0 +1,363 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Automotive spare part listing without any pricing fields.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "oemNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "crossNumbers": {
+          "type": "array",
+          "description": "Optional cross-reference part codes (max 15)"
+        },
+        "name": {
+          "type": "object",
+          "description": "Localized product names (hy, ru, en)"
+        },
+        "shortDescription": {
+          "type": "object",
+          "description": "Localized short summaries (hy, ru, en)"
+        },
+        "fullDescription": {
+          "type": "object",
+          "description": "Localized full descriptions (hy, ru, en)"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "engine",
+            "filters",
+            "braking",
+            "suspension",
+            "steering",
+            "transmission",
+            "clutch",
+            "drivetrain",
+            "cooling",
+            "heating_ac",
+            "fuel_system",
+            "exhaust",
+            "ignition",
+            "belts_chains",
+            "electrical",
+            "sensors",
+            "bearings_hubs",
+            "gaskets_seals",
+            "body",
+            "lighting",
+            "wipers_glass",
+            "interior",
+            "fluids_oils",
+            "other"
+          ]
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["oem", "aftermarket"]
+        },
+        "manufacturer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "originCountry": {
+          "type": "object",
+          "description": "Localized origin country (hy, ru, en)"
+        },
+        "warranty": {
+          "type": "object",
+          "description": "Localized warranty text (hy, ru, en)"
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["available", "by_order", "temporarily_unavailable"]
+        },
+        "images": {
+          "type": "array",
+          "description": "Product gallery Firebase Storage download URLs or valid image URLs (1 to 6 items)"
+        },
+        "fitment": {
+          "type": "array",
+          "description": "Compatible vehicles list (1 to 25 items)"
+        },
+        "specs": {
+          "type": "array",
+          "description": "Technical specifications list (0 to 25 items)"
+        },
+        "isFeatured": {
+          "type": "boolean"
+        },
+        "isRecent": {
+          "type": "boolean"
+        },
+        "popularity": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sku",
+        "oemNumber",
+        "crossNumbers",
+        "name",
+        "shortDescription",
+        "fullDescription",
+        "category",
+        "grade",
+        "manufacturer",
+        "originCountry",
+        "warranty",
+        "availability",
+        "images",
+        "fitment",
+        "specs",
+        "isFeatured",
+        "isRecent",
+        "popularity",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Spare parts category metadata with multilingual name and description.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "object",
+          "description": "Localized category name (hy, ru, en)"
+        },
+        "description": {
+          "type": "object",
+          "description": "Localized category description (hy, ru, en)"
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "order": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "description", "image", "order", "updatedAt"]
+    },
+    "CarBrand": {
+      "title": "CarBrand",
+      "description": "Supported automotive brand and popular models.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "country": {
+          "type": "object",
+          "description": "Localized origin country (hy, ru, en)"
+        },
+        "popularModels": {
+          "type": "array",
+          "description": "Popular model names for this brand (1 to 30 items)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "country", "popularModels", "updatedAt"]
+    },
+    "VinInquiry": {
+      "title": "VinInquiry",
+      "description": "Customer VIN or spare part inquiry stored for manual admin review.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inquiryType": {
+          "type": "string",
+          "enum": ["vin", "part", "contact"]
+        },
+        "vin": {
+          "type": "string",
+          "maxLength": 17,
+          "pattern": "^$|^[A-HJ-NPR-Z0-9]{17}$"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "partId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "partName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "vehicleInfo": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["call", "whatsapp", "instagram", "viber", "telegram"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "processing", "completed"]
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "inquiryType",
+        "vin",
+        "phone",
+        "message",
+        "customerName",
+        "partId",
+        "partName",
+        "vehicleInfo",
+        "channel",
+        "status",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Admin-editable store contact channels, address, working hours, and map configuration.",
+      "type": "object",
+      "properties": {
+        "phoneDisplay": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "instagramHandle": { "type": "string", "maxLength": 80 },
+        "viberNumber": { "type": "string", "maxLength": 40 },
+        "telegramUsername": { "type": "string", "maxLength": 80 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "email": { "type": "string", "maxLength": 120 },
+        "address": { "type": "object", "description": "Localized physical store address (hy, ru, en)" },
+        "workingHours": { "type": "object", "description": "Localized store working hours (hy, ru, en)" },
+        "mapQuery": { "type": "string", "maxLength": 300 },
+        "mapEmbedUrl": { "type": "string", "maxLength": 600 },
+        "catalogInitialized": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "phoneDisplay",
+        "whatsappNumber",
+        "instagramUrl",
+        "instagramHandle",
+        "viberNumber",
+        "telegramUsername",
+        "facebookUrl",
+        "email",
+        "address",
+        "workingHours",
+        "mapQuery",
+        "mapEmbedUrl",
+        "catalogInitialized",
+        "updatedAt"
+      ]
+    },
+    "TestDoc": {
+      "title": "TestDoc",
+      "description": "Read-only connection verification document.",
+      "type": "object",
+      "properties": {
+        "ok": { "type": "boolean" }
+      }
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public spare parts catalog documents managed solely by verified admin."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Public spare parts categories managed solely by verified admin."
+    },
+    "/carBrands/{brandId}": {
+      "schema": { "$ref": "#/entities/CarBrand" },
+      "description": "Public supported car brands and models managed solely by verified admin."
+    },
+    "/vinInquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/VinInquiry" },
+      "description": "Customer VIN and part inquiries containing PII; public create-only, admin-only read/update/delete."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Configurable site settings document at /siteSettings/store; public read, admin-only write."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/TestDoc" },
+      "description": "Connection test document read via getDocFromServer on app startup."
+    }
+  }
+}
